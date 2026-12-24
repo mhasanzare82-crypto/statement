@@ -14,6 +14,8 @@ dependencies:
   material_ui: ^1.14.0
   idb_shim: ^2.11.6
   excel_ce: ^5.0.1
+  # excel_ce 5.0.1 uses the pre-7.2 XmlName constructor; keep a compatible xml release.
+  xml: 7.0.1
   file_picker: ^13.6.3
 
 dev_dependencies:
