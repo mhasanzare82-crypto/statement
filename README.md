@@ -1,19 +1,19 @@
-# EXM1
+# Statement
 
-A new Flutter project created with FlutLab - https://flutlab.io
+اپلیکیشن استیتمنت
 
-## Getting Started
+## شروع کار
 
-A few resources to get you started if this is your first Flutter project:
+برای دریافت وابستگی‌ها و اجرای پروژه:
 
-- https://flutter.dev/docs/get-started/codelab
-- https://flutter.dev/docs/cookbook
+```bash
+flutter pub get
+flutter run
+```
 
-For help getting started with Flutter, view our
-https://flutter.dev/docs, which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+برای بررسی کد:
 
-## Getting Started: FlutLab - Flutter Online IDE
-
-- How to use FlutLab? Please, view our https://flutlab.io/docs
-- Join the discussion and conversation on https://flutlab.io/residents
+```bash
+flutter analyze
+flutter test
+```
