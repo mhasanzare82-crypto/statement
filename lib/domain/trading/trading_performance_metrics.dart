@@ -33,7 +33,7 @@ class TradePerformanceMetrics {
   final int lossCount;
   final int breakEvenCount;
   final double? winRate;
-  final double? profitFactor;
+  /// Null when no losing trades exist because the ratio is unbounded/undefined.\n  final double? profitFactor;
   final double totalGrossPnl;
   final double totalFees;
   final double totalFunding;
@@ -151,9 +151,7 @@ class TradingPerformanceMetricsCalculator {
       lossCount: losses,
       breakEvenCount: breakEven,
       winRate: completed.isEmpty ? null : wins / completed.length * 100,
-      profitFactor: hasLosses
-          ? totalProfit / totalLoss
-          : totalProfit > epsilon ? double.infinity : null,
+      profitFactor: hasLosses ? totalProfit / totalLoss : null,
       totalGrossPnl: gross,
       totalFees: fees,
       totalFunding: fundingTotal,
