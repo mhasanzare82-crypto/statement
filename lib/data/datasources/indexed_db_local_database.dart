@@ -1,9 +1,9 @@
 import 'package:idb_shim/idb.dart';
 
 import '../../../core/storage/database_schema.dart';
-import '../../../domain/storage/local_database.dart';
+import '../../../domain/storage/import_batch_database.dart';
 
-class IndexedDbLocalDatabase implements BulkReplaceLocalDatabase {
+class IndexedDbLocalDatabase implements ImportBatchDatabase {
   IndexedDbLocalDatabase({required IdbFactory factory}) : _factory = factory;
 
   final IdbFactory _factory;
@@ -57,6 +57,30 @@ class IndexedDbLocalDatabase implements BulkReplaceLocalDatabase {
   }
 
   @override
+  Future<void> putBatch(Map<String, Map<String, Map<String, Object?>>> stores) async {
+    if (stores.isEmpty) return;
+    for (final entry in stores.entries) {
+      _validateStore(entry.key);
+      for (final record in entry.value.entries) {
+        final id = record.value['id'];
+        if (id != null && id != record.key) {
+          throw ArgumentError('Record id does not match key in ${entry.key}.');
+        }
+      }
+    }
+    final names = stores.keys.toList(growable: false);
+    final txn = _db.transactionList(names, idbModeReadWrite);
+    for (final entry in stores.entries) {
+      final objectStore = txn.objectStore(entry.key);
+      for (final record in entry.value.entries) {
+        final value = Map<String, Object?>.from(record.value)..['id'] = record.key;
+        await objectStore.put(value, record.key);
+      }
+    }
+    await txn.completed;
+  }
+
+  @override
   Future<Map<String, Object?>?> get({
     required String store,
     required String key,
@@ -100,7 +124,6 @@ class IndexedDbLocalDatabase implements BulkReplaceLocalDatabase {
     }
     final stores = data.keys.toList(growable: false);
     if (stores.isEmpty) return;
-
     final txn = _db.transactionList(stores, idbModeReadWrite);
     for (final name in stores) {
       final objectStore = txn.objectStore(name);

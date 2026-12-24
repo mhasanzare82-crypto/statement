@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../imports/lbank_import_page.dart';
 import 'statement_destination.dart';
 
 class StatementShell extends StatefulWidget {
@@ -41,8 +43,7 @@ class _StatementShellState extends State<StatementShell> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(28, 20, 16, 12),
-                child: Text('بخش‌های برنامه',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text('بخش‌های برنامه', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               for (final item in items)
                 NavigationDrawerDestination(icon: Icon(item.icon), label: Text(item.label)),
@@ -74,27 +75,30 @@ class _DestinationView extends StatelessWidget {
   final StatementDestination destination;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Align(
-      alignment: AlignmentDirectional.topStart,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(destination.label,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text('زیرساخت این بخش در مراحل بعدی توسعه پیاده‌سازی می‌شود.',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 24),
-        Card(child: SizedBox(width: double.infinity, child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Row(children: [
-            Icon(destination.icon, size: 28, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 16),
-            Expanded(child: Text('Statement آماده توسعه ماژول ${destination.label} است.')),
-          ]),
-        ))),
-      ]),
-    ),
-  );
+  Widget build(BuildContext context) {
+    if (destination == StatementDestination.imports) return const LBankImportPage();
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(destination.label,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('زیرساخت این بخش در مراحل بعدی توسعه پیاده‌سازی می‌شود.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 24),
+          Card(child: SizedBox(width: double.infinity, child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Row(children: [
+              Icon(destination.icon, size: 28, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 16),
+              Expanded(child: Text('Statement آماده توسعه ماژول ${destination.label} است.')),
+            ]),
+          ))),
+        ]),
+      ),
+    );
+  }
 }
