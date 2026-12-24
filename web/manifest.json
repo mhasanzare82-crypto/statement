@@ -1,11 +1,11 @@
 {
-    "name": "hello_world",
-    "short_name": "hello_world",
+    "name": "Statement",
+    "short_name": "Statement",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Statement application.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
