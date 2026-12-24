@@ -11,6 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  idb_shim: ^2.11.6
 
 dev_dependencies:
   flutter_test:
