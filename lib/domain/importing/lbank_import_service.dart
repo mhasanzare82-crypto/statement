@@ -4,6 +4,8 @@ import '../../core/storage/database_schema.dart';
 import '../../data/importing/lbank_statement_parser.dart';
 import '../../data/importing/lbank_xlsx_decoder.dart';
 import '../storage/import_batch_database.dart';
+import '../storage/local_database.dart';
+import '../storage/import_batch_database.dart';
 import 'lbank_import_models.dart';
 
 class LBankImportService {
@@ -12,7 +14,7 @@ class LBankImportService {
     LBankStatementParser parser = const LBankStatementParser(),
   }) : _decoder = decoder, _parser = parser;
 
-  final ImportBatchDatabase _database;
+  final LocalDatabase _database;
   final LBankXlsxDecoder _decoder;
   final LBankStatementParser _parser;
 
@@ -87,7 +89,11 @@ class LBankImportService {
         },
       },
     };
-    await _database.putBatch(stores);
+    final database = _database;
+    if (database is! ImportBatchDatabase) {
+      throw UnsupportedError('ذخیره گروهی اتمیک در این پایگاه داده پشتیبانی نمی‌شود.');
+    }
+    await database.putBatch(stores);
     return preview.rows.length;
   }
 }
