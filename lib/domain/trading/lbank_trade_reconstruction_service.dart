@@ -1,3 +1,4 @@
+import '../storage/import_batch_database.dart';
 import '../storage/local_database.dart';
 import '../../core/storage/database_schema.dart';
 import 'fifo_trade_engine.dart';
@@ -7,11 +8,13 @@ import 'trade_engine_models.dart';
 
 class LBankTradeReconstructionResult {
   const LBankTradeReconstructionResult({
+    required this.events,
     required this.trades,
     required this.funding,
     required this.unsupportedTradeRows,
     required this.ignoredFinancialRows,
   });
+  final List<TradeExecutionEvent> events;
   final TradeEngineResult trades;
   final FundingAllocationResult funding;
   final List<Map<String, Object?>> unsupportedTradeRows;
@@ -79,11 +82,161 @@ class LBankTradeReconstructionService {
       trades: trades,
     );
     return LBankTradeReconstructionResult(
+      events: List.unmodifiable(adapted.events),
       trades: trades,
       funding: funding,
       unsupportedTradeRows: adapted.unsupportedRows,
       ignoredFinancialRows: ignoredFinancialRows,
     );
+  }
+
+  /// Rebuilds the current imported LBank data and atomically persists a
+  /// versioned snapshot. Previous calculation runs remain available for audit.
+  Future<String> reconstructAndPersist() async {
+    final result = await reconstruct();
+    final database = _database;
+    if (database is! ImportBatchDatabase) {
+      throw UnsupportedError(
+        'ذخیره اتمیک نتایج بازسازی در این پایگاه داده پشتیبانی نمی‌شود.',
+      );
+    }
+
+    final runId = DateTime.now().toUtc().microsecondsSinceEpoch.toString();
+    final createdAt = DateTime.now().toUtc().toIso8601String();
+    final executions = <String, Map<String, Object?>>{};
+    final positions = <String, Map<String, Object?>>{};
+    final completed = <String, Map<String, Object?>>{};
+    final results = <String, Map<String, Object?>>{};
+
+    for (var i = 0; i < result.events.length; i++) {
+      final event = result.events[i];
+      final id = '$runId:execution:$i';
+      executions[id] = {
+        'id': id, 'runId': runId, 'sourceEventId': event.id,
+        'orderId': event.orderId, 'symbol': event.key.symbol,
+        'side': event.key.side.name, 'marginMode': event.key.marginMode,
+        'positionId': event.key.positionId, 'type': event.type.name,
+        'occurredAtUtc': event.occurredAtUtc.toIso8601String(),
+        'quantity': event.quantity, 'price': event.price, 'fee': event.fee,
+        'realizedPnl': event.realizedPnl, 'sourceSheet': event.sourceSheet,
+        'sourceRowNumber': event.sourceRowNumber,
+      };
+    }
+
+    for (var i = 0; i < result.trades.openPositions.length; i++) {
+      final position = result.trades.openPositions[i];
+      final id = '$runId:position:$i';
+      positions[id] = {
+        'id': id, 'runId': runId, 'openEventId': position.openEventId,
+        'openOrderId': position.openOrderId,
+        'symbol': position.positionKey.symbol,
+        'side': position.positionKey.side.name,
+        'marginMode': position.positionKey.marginMode,
+        'positionId': position.positionKey.positionId,
+        'openedAtUtc': position.openedAtUtc.toIso8601String(),
+        'remainingQuantity': position.remainingQuantity,
+        'entryPrice': position.entryPrice,
+        'remainingOpenFee': position.remainingOpenFee,
+      };
+    }
+
+    for (var i = 0; i < result.trades.closedAllocations.length; i++) {
+      final trade = result.trades.closedAllocations[i];
+      final id = '$runId:trade:$i';
+      completed[id] = {
+        'id': id, 'runId': runId,
+        'symbol': trade.positionKey.symbol,
+        'side': trade.positionKey.side.name,
+        'marginMode': trade.positionKey.marginMode,
+        'openEventId': trade.openEventId, 'openOrderId': trade.openOrderId,
+        'closeEventId': trade.closeEventId, 'closeOrderId': trade.closeOrderId,
+        'openedAtUtc': trade.openedAtUtc.toIso8601String(),
+        'closedAtUtc': trade.closedAtUtc.toIso8601String(),
+        'quantity': trade.quantity, 'entryPrice': trade.entryPrice,
+        'exitPrice': trade.exitPrice, 'realizedPnl': trade.realizedPnl,
+        'openFee': trade.openFee, 'closeFee': trade.closeFee,
+        'forced': trade.forced,
+      };
+    }
+
+    results['$runId:summary'] = {
+      'id': '$runId:summary', 'runId': runId, 'kind': 'summary',
+      'executionCount': result.events.length,
+      'completedTradeCount': result.trades.closedAllocations.length,
+      'openPositionCount': result.trades.openPositions.length,
+      'unmatchedEventCount': result.trades.unmatchedEvents.length,
+      'fundingAllocationCount': result.funding.allocations.length,
+      'unallocatedFundingCount': result.funding.unallocated.length,
+      'unsupportedTradeRowCount': result.unsupportedTradeRows.length,
+      'ignoredFinancialRowCount': result.ignoredFinancialRows,
+    };
+
+    for (var i = 0; i < result.trades.unmatchedEvents.length; i++) {
+      final unmatched = result.trades.unmatchedEvents[i];
+      final id = '$runId:unmatched:$i';
+      results[id] = {
+        'id': id, 'runId': runId, 'kind': 'unmatched_trade_event',
+        'sourceEventId': unmatched.event.id,
+        'orderId': unmatched.event.orderId,
+        'symbol': unmatched.event.key.symbol,
+        'side': unmatched.event.key.side.name,
+        'reason': unmatched.reason,
+        'unmatchedQuantity': unmatched.unmatchedQuantity,
+      };
+    }
+
+    for (var i = 0; i < result.funding.allocations.length; i++) {
+      final allocation = result.funding.allocations[i];
+      final id = '$runId:funding:$i';
+      results[id] = {
+        'id': id, 'runId': runId, 'kind': 'funding_allocation',
+        'fundingEventId': allocation.fundingEventId,
+        'asset': allocation.asset,
+        'positionOpenEventId': allocation.positionOpenEventId,
+        'positionOpenOrderId': allocation.positionOpenOrderId,
+        'side': allocation.side.name,
+        'quantityWeight': allocation.quantityWeight,
+        'amount': allocation.amount,
+      };
+    }
+
+    for (var i = 0; i < result.funding.unallocated.length; i++) {
+      final item = result.funding.unallocated[i];
+      final id = '$runId:funding-unallocated:$i';
+      results[id] = {
+        'id': id, 'runId': runId, 'kind': 'unallocated_funding',
+        'fundingEventId': item.event.id, 'symbol': item.event.symbol,
+        'asset': item.event.asset,
+        'occurredAtUtc': item.event.occurredAtUtc.toIso8601String(),
+        'amount': item.event.amount, 'reason': item.reason,
+      };
+    }
+
+    for (var i = 0; i < result.unsupportedTradeRows.length; i++) {
+      final id = '$runId:unsupported:$i';
+      results[id] = {
+        'id': id, 'runId': runId, 'kind': 'unsupported_trade_row',
+        'sourceRecord': result.unsupportedTradeRows[i],
+      };
+    }
+
+    await database.putBatch({
+      StatementDatabaseSchema.calculationRuns: {
+        runId: {
+          'id': runId, 'source': 'LBank', 'status': 'completed',
+          'createdAt': createdAt, 'schemaVersion': 1,
+          'executionCount': executions.length,
+          'completedTradeCount': completed.length,
+          'openPositionCount': positions.length,
+          'resultCount': results.length,
+        },
+      },
+      if (executions.isNotEmpty) StatementDatabaseSchema.executions: executions,
+      if (positions.isNotEmpty) StatementDatabaseSchema.positions: positions,
+      if (completed.isNotEmpty) StatementDatabaseSchema.completedTrades: completed,
+      StatementDatabaseSchema.calculationResults: results,
+    });
+    return runId;
   }
 
   double? _number(Object? value) {
