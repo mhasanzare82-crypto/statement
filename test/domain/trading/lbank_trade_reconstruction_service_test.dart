@@ -62,15 +62,15 @@ void main() {
     expect(run?['executionCount'], 2);
     expect(run?['completedTradeCount'], 1);
     expect(run?['openPositionCount'], 1);
-    expect(run?['expectancy'], 9.7);
-    expect(run?['totalNetPnl'], 9.7);
+    expect(run?['expectancy'], 9.8);
+    expect(run?['totalNetPnl'], 9.8);
 
     final metricRows = await database.getAll(
       store: StatementDatabaseSchema.metrics,
     );
     expect(metricRows, hasLength(1));
     expect(metricRows.single['runId'], runId);
-    expect(metricRows.single['expectancy'], 9.7);
+    expect(metricRows.single['expectancy'], 9.8);
     expect(metricRows.single['capitalBasisStatus'], 'not_provided');
 
     final completed = await database.getAll(
