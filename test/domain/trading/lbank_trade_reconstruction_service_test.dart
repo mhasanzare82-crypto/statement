@@ -71,6 +71,7 @@ void main() {
     expect(metricRows, hasLength(1));
     expect(metricRows.single['runId'], runId);
     expect(metricRows.single['expectancy'], 9.8);
+    expect(metricRows.single['profitFactor'], isNull);
     expect(metricRows.single['capitalBasisStatus'], 'not_provided');
 
     final completed = await database.getAll(
