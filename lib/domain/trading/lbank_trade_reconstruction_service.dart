@@ -6,6 +6,7 @@ import 'funding_allocation.dart';
 import 'lbank_financial_reconciler.dart';
 import 'lbank_trade_event_adapter.dart';
 import 'trade_engine_models.dart';
+import 'trading_performance_metrics.dart';
 
 class LBankTradeReconstructionResult {
   const LBankTradeReconstructionResult({
@@ -13,6 +14,7 @@ class LBankTradeReconstructionResult {
     required this.trades,
     required this.funding,
     required this.financialReconciliation,
+    required this.performanceMetrics,
     required this.unsupportedTradeRows,
     required this.ignoredFinancialRows,
   });
@@ -20,6 +22,7 @@ class LBankTradeReconstructionResult {
   final TradeEngineResult trades;
   final FundingAllocationResult funding;
   final FinancialReconciliationResult financialReconciliation;
+  final TradePerformanceMetrics performanceMetrics;
   final List<Map<String, Object?>> unsupportedTradeRows;
   final int ignoredFinancialRows;
 }
@@ -41,6 +44,8 @@ class LBankTradeReconstructionService {
   final FifoTradeEngine _engine;
   final FundingAllocator _fundingAllocator;
   final LBankFinancialReconciler _financialReconciler;
+  final TradingPerformanceMetricsCalculator _metricsCalculator =
+      const TradingPerformanceMetricsCalculator();
 
   Future<LBankTradeReconstructionResult> reconstruct() async {
     final rawTrades = await _database.getAll(
@@ -93,11 +98,16 @@ class LBankTradeReconstructionService {
       fundingEvents: fundingEvents,
       funding: funding,
     );
+    final performanceMetrics = _metricsCalculator.calculate(
+      trades: trades,
+      funding: funding,
+    );
     return LBankTradeReconstructionResult(
       events: List.unmodifiable(adapted.events),
       trades: trades,
       funding: funding,
       financialReconciliation: reconciliation,
+      performanceMetrics: performanceMetrics,
       unsupportedTradeRows: adapted.unsupportedRows,
       ignoredFinancialRows: ignoredFinancialRows,
     );
@@ -192,6 +202,17 @@ class LBankTradeReconstructionService {
       'fundingAllocatedTotal': result.financialReconciliation.fundingAllocatedTotal,
       'fundingUnallocatedTotal': result.financialReconciliation.fundingUnallocatedTotal,
       'fundingConservationDifference': result.financialReconciliation.fundingConservationDifference,
+      'expectancy': result.performanceMetrics.expectancy,
+      'totalGrossPnl': result.performanceMetrics.totalGrossPnl,
+      'totalFees': result.performanceMetrics.totalFees,
+      'totalFunding': result.performanceMetrics.totalFunding,
+      'totalNetPnl': result.performanceMetrics.totalNetPnl,
+      'winRate': result.performanceMetrics.winRate,
+      'profitFactor': result.performanceMetrics.profitFactor,
+      'maxDrawdown': result.performanceMetrics.maxDrawdown,
+      'maxDrawdownPercent': result.performanceMetrics.maxDrawdownPercent,
+      'maxConsecutiveWins': result.performanceMetrics.maxConsecutiveWins,
+      'maxConsecutiveLosses': result.performanceMetrics.maxConsecutiveLosses,
     };
 
 
@@ -273,6 +294,32 @@ class LBankTradeReconstructionService {
       if (positions.isNotEmpty) StatementDatabaseSchema.positions: positions,
       if (completed.isNotEmpty) StatementDatabaseSchema.completedTrades: completed,
       StatementDatabaseSchema.calculationResults: results,
+      StatementDatabaseSchema.metrics: {
+        '$runId:performance': {
+          'id': '$runId:performance', 'runId': runId,
+          'kind': 'trading_performance',
+          'closedTradeCount': result.performanceMetrics.closedTradeCount,
+          'winCount': result.performanceMetrics.winCount,
+          'lossCount': result.performanceMetrics.lossCount,
+          'breakEvenCount': result.performanceMetrics.breakEvenCount,
+          'winRate': result.performanceMetrics.winRate,
+          'profitFactor': result.performanceMetrics.profitFactor,
+          'expectancy': result.performanceMetrics.expectancy,
+          'totalGrossPnl': result.performanceMetrics.totalGrossPnl,
+          'totalFees': result.performanceMetrics.totalFees,
+          'totalFunding': result.performanceMetrics.totalFunding,
+          'totalNetPnl': result.performanceMetrics.totalNetPnl,
+          'maxDrawdown': result.performanceMetrics.maxDrawdown,
+          'maxDrawdownPercent': result.performanceMetrics.maxDrawdownPercent,
+          'maxConsecutiveWins': result.performanceMetrics.maxConsecutiveWins,
+          'maxConsecutiveLosses': result.performanceMetrics.maxConsecutiveLosses,
+          'openPositionCount': result.performanceMetrics.openPositionCount,
+          'unmatchedEventCount': result.performanceMetrics.unmatchedEventCount,
+          'excludedMissingPnlCount': result.performanceMetrics.excludedMissingPnlCount,
+          'returnOnCapitalPercent': result.performanceMetrics.returnOnCapitalPercent,
+          'capitalBasisStatus': 'not_provided',
+        },
+      },
     });
     return runId;
   }
