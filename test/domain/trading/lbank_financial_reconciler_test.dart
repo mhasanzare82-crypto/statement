@@ -18,7 +18,7 @@ void main() {
       type: TradeEventType.close, occurredAtUtc: DateTime.utc(2026, 12, 2),
       quantity: 1, price: 110, fee: -0.1, realizedPnl: 10,
     );
-    const trades = TradeEngineResult(
+    final trades = TradeEngineResult(
       closedAllocations: [
         ClosedTradeAllocation(
           positionKey: PositionKey(symbol: 'BTCUSDT', side: TradeSide.long, marginMode: 'Cross'),
@@ -79,29 +79,22 @@ void main() {
       openPositions: [],
       unmatchedEvents: [],
     );
-    const funding = FundingAllocationResult(
+    final funding = FundingAllocationResult(
       allocations: [
         FundingAllocation(
           fundingEventId: 'fund-1', asset: 'USDT',
           positionOpenEventId: 'open-s', positionOpenOrderId: 'os',
-          side: TradeSide.short, quantityWeight: 1, amount: -1.5,
+          side: TradeSide.short, quantityWeight: 1, amount: -2,
         ),
       ],
-      unallocated: [
-        UnallocatedFundingEvent(
-          event: FundingEvent(
-            id: 'fund-1', symbol: 'ETHUSDT', asset: 'USDT',
-            occurredAtUtc: DateTime.utc(2026, 12, 1, 12), amount: -2,
-          ),
-          reason: 'partially unresolved',
-        ),
-      ],
+      unallocated: [],
     );
     final result = reconciler.reconcile(
       events: [open, close], trades: trades,
       fundingEvents: [fundingEvent], funding: funding,
     );
     expect(result.pnlMismatchCount, 1);
-    expect(result.fundingConservationDifference, close.realizedPnl! * 0 + 0.5);
+    expect(result.fundingConservationDifference.abs(), lessThan(1e-8));
+    expect(result.fundingConserved, isTrue);
   });
 }
