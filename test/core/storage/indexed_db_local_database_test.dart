@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idb_shim/idb.dart';
+import 'package:idb_shim/idb_io.dart';
 import 'package:statement/core/storage/database_schema.dart';
 import 'package:statement/data/datasources/indexed_db_local_database.dart';
 

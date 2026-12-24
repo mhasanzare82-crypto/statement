@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:excel_ce/excel.dart';
+import 'package:excel_ce/excel_ce.dart';
 
 class LBankXlsxDecoder {
   const LBankXlsxDecoder();

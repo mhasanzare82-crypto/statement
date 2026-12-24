@@ -2,8 +2,9 @@ import 'package:idb_shim/idb.dart';
 
 import '../../../core/storage/database_schema.dart';
 import '../../../domain/storage/import_batch_database.dart';
+import '../../../domain/storage/local_database.dart';
 
-class IndexedDbLocalDatabase implements ImportBatchDatabase {
+class IndexedDbLocalDatabase implements ImportBatchDatabase, BulkReplaceLocalDatabase {
   IndexedDbLocalDatabase({required IdbFactory factory}) : _factory = factory;
 
   final IdbFactory _factory;
