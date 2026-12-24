@@ -33,7 +33,8 @@ class TradePerformanceMetrics {
   final int lossCount;
   final int breakEvenCount;
   final double? winRate;
-  /// Null when no losing trades exist because the ratio is unbounded/undefined.\n  final double? profitFactor;
+  /// Null when no losing trades exist because the ratio is unbounded/undefined.
+  final double? profitFactor;
   final double totalGrossPnl;
   final double totalFees;
   final double totalFunding;
