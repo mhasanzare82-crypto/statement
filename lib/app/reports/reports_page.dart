@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/storage/database_schema.dart';
 import '../../domain/storage/local_database.dart';
 
 class StatementReportSnapshot {
