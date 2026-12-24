@@ -5,7 +5,6 @@ import '../../data/importing/lbank_statement_parser.dart';
 import '../../data/importing/lbank_xlsx_decoder.dart';
 import '../storage/import_batch_database.dart';
 import '../storage/local_database.dart';
-import '../storage/import_batch_database.dart';
 import 'lbank_import_models.dart';
 
 class LBankImportService {
