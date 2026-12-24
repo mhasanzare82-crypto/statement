@@ -11,6 +11,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  idb_shim: ^2.11.6
+  excel_ce: ^5.0.1
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
