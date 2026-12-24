@@ -25,6 +25,7 @@ class TradePerformanceMetrics {
     required this.openPositionCount,
     required this.unmatchedEventCount,
     required this.excludedMissingPnlCount,
+    required this.returnOnCapitalPercent,
   });
 
   final int closedTradeCount;
@@ -49,6 +50,10 @@ class TradePerformanceMetrics {
   final int openPositionCount;
   final int unmatchedEventCount;
   final int excludedMissingPnlCount;
+  /// Net return relative to an explicitly supplied capital basis.
+  final double? returnOnCapitalPercent;
+  /// Arithmetic expectancy per eligible closed trade.
+  double? get expectancy => averageNetPnl;
 }
 
 class TradingPerformanceMetricsCalculator {
@@ -58,6 +63,7 @@ class TradingPerformanceMetricsCalculator {
   TradePerformanceMetrics calculate({
     required TradeEngineResult trades,
     required FundingAllocationResult funding,
+    double? initialCapital,
   }) {
     final fundingByOpenEvent = <String, double>{};
     for (final item in funding.allocations) {
@@ -165,6 +171,9 @@ class TradingPerformanceMetricsCalculator {
       unmatchedEventCount: trades.unmatchedEvents.length,
       excludedMissingPnlCount:
           trades.closedAllocations.length - completed.length,
+      returnOnCapitalPercent: initialCapital == null || initialCapital <= epsilon
+          ? null
+          : totalNet / initialCapital * 100,
     );
   }
 }
