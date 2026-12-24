@@ -45,8 +45,14 @@ class IndexedDbLocalDatabase implements BulkReplaceLocalDatabase {
     required Map<String, Object?> value,
   }) async {
     _validateStore(store);
+    final record = Map<String, Object?>.from(value);
+    final existingId = record['id'];
+    if (existingId != null && existingId != key) {
+      throw ArgumentError.value(existingId, 'value.id', 'Record id must match its storage key.');
+    }
+    record['id'] = key;
     final txn = _db.transaction(store, idbModeReadWrite);
-    await txn.objectStore(store).put(Map<String, Object?>.from(value), key);
+    await txn.objectStore(store).put(record, key);
     await txn.completed;
   }
 
