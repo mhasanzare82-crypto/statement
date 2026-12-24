@@ -3,6 +3,7 @@ import '../storage/local_database.dart';
 import '../../core/storage/database_schema.dart';
 import 'fifo_trade_engine.dart';
 import 'funding_allocation.dart';
+import 'lbank_financial_reconciler.dart';
 import 'lbank_trade_event_adapter.dart';
 import 'trade_engine_models.dart';
 
@@ -11,12 +12,14 @@ class LBankTradeReconstructionResult {
     required this.events,
     required this.trades,
     required this.funding,
+    required this.financialReconciliation,
     required this.unsupportedTradeRows,
     required this.ignoredFinancialRows,
   });
   final List<TradeExecutionEvent> events;
   final TradeEngineResult trades;
   final FundingAllocationResult funding;
+  final FinancialReconciliationResult financialReconciliation;
   final List<Map<String, Object?>> unsupportedTradeRows;
   final int ignoredFinancialRows;
 }
@@ -27,14 +30,17 @@ class LBankTradeReconstructionService {
     LBankTradeEventAdapter tradeAdapter = const LBankTradeEventAdapter(),
     FifoTradeEngine engine = const FifoTradeEngine(),
     FundingAllocator fundingAllocator = const FundingAllocator(),
+    LBankFinancialReconciler financialReconciler = const LBankFinancialReconciler(),
   }) : _tradeAdapter = tradeAdapter,
        _engine = engine,
-       _fundingAllocator = fundingAllocator;
+       _fundingAllocator = fundingAllocator,
+       _financialReconciler = financialReconciler;
 
   final LocalDatabase _database;
   final LBankTradeEventAdapter _tradeAdapter;
   final FifoTradeEngine _engine;
   final FundingAllocator _fundingAllocator;
+  final LBankFinancialReconciler _financialReconciler;
 
   Future<LBankTradeReconstructionResult> reconstruct() async {
     final rawTrades = await _database.getAll(
@@ -81,10 +87,17 @@ class LBankTradeReconstructionService {
       fundingEvents: fundingEvents,
       trades: trades,
     );
+    final reconciliation = _financialReconciler.reconcile(
+      events: adapted.events,
+      trades: trades,
+      fundingEvents: fundingEvents,
+      funding: funding,
+    );
     return LBankTradeReconstructionResult(
       events: List.unmodifiable(adapted.events),
       trades: trades,
       funding: funding,
+      financialReconciliation: reconciliation,
       unsupportedTradeRows: adapted.unsupportedRows,
       ignoredFinancialRows: ignoredFinancialRows,
     );
@@ -169,7 +182,32 @@ class LBankTradeReconstructionService {
       'unallocatedFundingCount': result.funding.unallocated.length,
       'unsupportedTradeRowCount': result.unsupportedTradeRows.length,
       'ignoredFinancialRowCount': result.ignoredFinancialRows,
+      'pnlMatchedCount': result.financialReconciliation.pnlMatchedCount,
+      'pnlMismatchCount': result.financialReconciliation.pnlMismatchCount,
+      'pnlUnverifiableCount': result.financialReconciliation.pnlUnverifiableCount,
+      'sourceFeeTotal': result.financialReconciliation.sourceFeeTotal,
+      'allocatedFeeTotal': result.financialReconciliation.allocatedFeeTotal,
+      'unallocatedFeeDifference': result.financialReconciliation.unallocatedFeeDifference,
+      'fundingSourceTotal': result.financialReconciliation.fundingSourceTotal,
+      'fundingAllocatedTotal': result.financialReconciliation.fundingAllocatedTotal,
+      'fundingUnallocatedTotal': result.financialReconciliation.fundingUnallocatedTotal,
+      'fundingConservationDifference': result.financialReconciliation.fundingConservationDifference,
     };
+
+
+    for (var i = 0; i < result.financialReconciliation.pnlItems.length; i++) {
+      final item = result.financialReconciliation.pnlItems[i];
+      final id = '$runId:pnl-reconciliation:$i';
+      results[id] = {
+        'id': id, 'runId': runId, 'kind': 'pnl_reconciliation',
+        'openEventId': item.openEventId, 'closeEventId': item.closeEventId,
+        'symbol': item.symbol, 'side': item.side.name,
+        'quantity': item.quantity,
+        'exchangeRealizedPnl': item.exchangeRealizedPnl,
+        'independentGrossPnl': item.independentGrossPnl,
+        'difference': item.difference, 'status': item.status.name,
+      };
+    }
 
     for (var i = 0; i < result.trades.unmatchedEvents.length; i++) {
       final unmatched = result.trades.unmatchedEvents[i];
