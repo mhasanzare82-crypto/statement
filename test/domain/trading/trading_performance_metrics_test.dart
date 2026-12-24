@@ -83,6 +83,23 @@ void main() {
     expect(result.totalFunding, -1);
   });
 
+  test('keeps profit factor finite when there are no losing trades', () {
+    final trades = TradeEngineResult(
+      closedAllocations: [
+        trade(id: '1', closed: DateTime.utc(2026, 1, 1), pnl: 10),
+      ],
+      openPositions: [],
+      unmatchedEvents: [],
+    );
+    final result = const TradingPerformanceMetricsCalculator().calculate(
+      trades: trades,
+      funding: const FundingAllocationResult(allocations: [], unallocated: []),
+    );
+
+    expect(result.profitFactor, isNull);
+    expect(result.totalNetPnl, 10);
+  });
+
   test('returns null ratios when no completed trades exist', () {
     final result = const TradingPerformanceMetricsCalculator().calculate(
       trades: const TradeEngineResult(
