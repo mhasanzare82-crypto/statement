@@ -40,7 +40,8 @@ class LBankStatementParser {
         ));
         continue;
       }
-      final headers = sheetRows[headerIndex].map(_normalHeader).toList(growable: false);
+      final originalHeaders = sheetRows[headerIndex];
+      final headers = originalHeaders.map(_normalHeader).toList(growable: false);
       final kind = _classify(headers);
       if (kind == LBankSheetKind.unknown) {
         issues.add(LBankImportIssue(
@@ -68,7 +69,12 @@ class LBankStatementParser {
         final raw = <String, String>{};
         for (var column = 0; column < headers.length; column++) {
           final header = headers[column];
-          if (header.isNotEmpty) raw[header] = column < cells.length ? cells[column].trim() : '';
+          if (header.isNotEmpty) {
+            final originalHeader = column < originalHeaders.length
+                ? originalHeaders[column].replaceAll('\uFEFF', '').trim()
+                : header;
+            raw[originalHeader] = column < cells.length ? cells[column].trim() : '';
+          }
         }
         final rowNumber = index + 1;
         final normalized = kind == LBankSheetKind.transactions
@@ -119,10 +125,10 @@ class LBankStatementParser {
   Map<String, Object?>? _normalizeTransaction(
     Map<String, String> raw, String sheet, int row, List<LBankImportIssue> issues,
   ) {
-    final time = raw['time'] ?? '';
-    final symbol = raw['symbol'] ?? '';
-    final orderId = raw['orderid'] ?? '';
-    final type = raw['type'] ?? '';
+    final time = _rawValue(raw, 'Time');
+    final symbol = _rawValue(raw, 'Symbol');
+    final orderId = _rawValue(raw, 'OrderID');
+    final type = _rawValue(raw, 'Type');
     if (time.isEmpty || symbol.isEmpty || orderId.isEmpty || type.isEmpty) {
       issues.add(LBankImportIssue(sheet: sheet, rowNumber: row,
         message: 'زمان، نماد، نوع عملیات یا OrderID خالی است؛ ردیف وارد نشد.'));
@@ -136,22 +142,22 @@ class LBankStatementParser {
     return {
       'timeOriginal': time, 'sourceUtcOffsetMinutes': 180,
       'timeUtc': parsedTime.toIso8601String(), 'symbol': symbol,
-      'direction': raw['direction'] ?? '', 'type': type,
-      'marginMode': raw['margin mode'] ?? '',
-      'price': _number(raw['price'] ?? ''),
-      'filledVolumeCoins': _number(raw['filled volume(coins)'] ?? ''),
-      'fee': _number(raw['fee'] ?? ''),
-      'realizedPnl': _number(raw['realized p&l'] ?? ''),
-      'takerMaker': raw['taker/maker'] ?? '', 'orderId': orderId,
+      'direction': _rawValue(raw, 'Direction'), 'type': type,
+      'marginMode': _rawValue(raw, 'Margin Mode'),
+      'price': _number(_rawValue(raw, 'Price')),
+      'filledVolumeCoins': _number(_rawValue(raw, 'Filled Volume(Coins)')),
+      'fee': _number(_rawValue(raw, 'Fee')),
+      'realizedPnl': _number(_rawValue(raw, 'Realized P&L')),
+      'takerMaker': _rawValue(raw, 'Taker/Maker'), 'orderId': orderId,
     };
   }
 
   Map<String, Object?>? _normalizeFinancial(
     Map<String, String> raw, String sheet, int row, List<LBankImportIssue> issues,
   ) {
-    final time = raw['time'] ?? '';
-    final type = raw['funding type'] ?? '';
-    final asset = raw['asset'] ?? '';
+    final time = _rawValue(raw, 'Time');
+    final type = _rawValue(raw, 'Funding Type');
+    final asset = _rawValue(raw, 'asset');
     if (time.isEmpty || type.isEmpty || asset.isEmpty) {
       issues.add(LBankImportIssue(sheet: sheet, rowNumber: row,
         message: 'زمان، دارایی یا نوع سابقه مالی خالی است؛ ردیف وارد نشد.'));
@@ -165,9 +171,9 @@ class LBankStatementParser {
     return {
       'timeOriginal': time, 'sourceUtcOffsetMinutes': 0,
       'timeUtc': parsedTime.toIso8601String(),
-      'symbol': raw['symbol'] ?? '', 'asset': asset,
-      'fundingType': type, 'amount': _number(raw['amount'] ?? ''),
-      'total': _number(raw['total'] ?? ''),
+      'symbol': _rawValue(raw, 'Symbol'), 'asset': asset,
+      'fundingType': type, 'amount': _number(_rawValue(raw, 'Amount')),
+      'total': _number(_rawValue(raw, 'Total')),
     };
   }
 
@@ -188,11 +194,19 @@ class LBankStatementParser {
     return double.tryParse(normalized);
   }
 
+  String _rawValue(Map<String, String> raw, String header) {
+    final target = _normalHeader(header);
+    for (final entry in raw.entries) {
+      if (_normalHeader(entry.key) == target) return entry.value;
+    }
+    return '';
+  }
+
   String _normalHeader(String value) =>
       value.replaceAll('\uFEFF', '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   String _fingerprint(LBankSheetKind kind, Map<String, String> raw) {
-    if (kind == LBankSheetKind.transactions) return 'trade:${raw['orderid'] ?? ''}';
+    if (kind == LBankSheetKind.transactions) return 'trade:${_rawValue(raw, 'OrderID')}';
     final canonical = <String, String>{
       for (final key in raw.keys.toList()..sort()) key: raw[key] ?? '',
     };
