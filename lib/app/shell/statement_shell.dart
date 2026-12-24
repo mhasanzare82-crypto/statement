@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../imports/lbank_import_page.dart';
+import '../reports/reports_page.dart';
+import '../statement_database_scope.dart';
 import 'statement_destination.dart';
 
 class StatementShell extends StatefulWidget {
@@ -77,6 +79,9 @@ class _DestinationView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (destination == StatementDestination.imports) return const LBankImportPage();
+    if (destination == StatementDestination.reports) {
+      return ReportsPage(database: StatementDatabaseScope.of(context));
+    }
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Align(
