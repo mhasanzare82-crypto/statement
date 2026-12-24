@@ -74,14 +74,12 @@ class LBankFinancialReconciler {
     required Iterable<FundingEvent> fundingEvents,
     required FundingAllocationResult funding,
   }) {
-    final eventById = {for (final event in events) event.id: event};
     final pnlItems = <PnlReconciliationItem>[];
     var matched = 0;
     var mismatch = 0;
     var unverifiable = 0;
 
     for (final trade in trades.closedAllocations) {
-      final closeEvent = eventById[trade.closeEventId];
       final exchangePnl = trade.realizedPnl;
       final grossPnl = (trade.exitPrice - trade.entryPrice) *
           trade.quantity *
