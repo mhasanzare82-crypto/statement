@@ -65,7 +65,7 @@ void main() {
       id: 'fund-1', symbol: 'ETHUSDT', asset: 'USDT',
       occurredAtUtc: DateTime.utc(2026, 12, 1, 12), amount: -2,
     );
-    const trades = TradeEngineResult(
+    final trades = TradeEngineResult(
       closedAllocations: [
         ClosedTradeAllocation(
           positionKey: PositionKey(symbol: 'ETHUSDT', side: TradeSide.short, marginMode: 'Cross'),
