@@ -1,5 +1,5 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/importing/lbank_import_models.dart';
 import '../../domain/importing/lbank_import_service.dart';
@@ -18,6 +18,7 @@ class _LBankImportPageState extends State<LBankImportPage> {
   String? _message;
 
   Future<void> _selectFile() async {
+    final database = StatementDatabaseScope.of(context);
     setState(() { _busy = true; _message = null; });
     try {
       final file = await FilePicker.pickFile(
@@ -26,7 +27,7 @@ class _LBankImportPageState extends State<LBankImportPage> {
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final service = LBankImportService(StatementDatabaseScope.of(context));
+      final service = LBankImportService(database);
       final preview = await service.preview(fileName: file.name, bytes: bytes);
       if (!mounted) return;
       setState(() { _fileName = file.name; _preview = preview; });
