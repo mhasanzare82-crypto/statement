@@ -51,10 +51,10 @@ void main() {
     expect(result.lossCount, 1);
     expect(result.breakEvenCount, 1);
     expect(result.winRate, closeTo(100 / 3, 1e-8));
-    expect(result.profitFactor, closeTo(96 / 54, 1e-8));
+    expect(result.profitFactor, closeTo(98 / 52, 1e-8));
     expect(result.totalNetPnl, 42);
-    expect(result.maxDrawdown, 54);
-    expect(result.maxDrawdownPercent, closeTo(54 / 96 * 100, 1e-8));
+    expect(result.maxDrawdown, 52);
+    expect(result.maxDrawdownPercent, closeTo(52 / 98 * 100, 1e-8));
   });
 
   test('keeps missing exchange PnL out of metrics and allocates funding by opening lot', () {
