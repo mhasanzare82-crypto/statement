@@ -63,9 +63,6 @@ class FifoTradeEngine {
       final matchedQuantity = queue.fold<double>(
         0, (sum, lot) => sum + lot.remainingQuantity,
       );
-      final quantityToMatch = remaining < matchedQuantity
-          ? remaining : matchedQuantity;
-
       while (remaining > quantityEpsilon && queue.isNotEmpty) {
         final lot = queue.first;
         final allocated = remaining < lot.remainingQuantity
