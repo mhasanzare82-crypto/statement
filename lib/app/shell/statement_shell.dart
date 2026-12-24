@@ -30,29 +30,6 @@ class _StatementShellState extends State<StatementShell> {
           ),
         )],
       ),
-      drawer: compact ? Drawer(
-        child: SafeArea(
-          child: NavigationDrawer(
-            selectedIndex: _selected.index,
-            onDestinationSelected: (index) {
-              setState(() => _selected = items[index]);
-              Navigator.of(context).pop();
-            },
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(28, 20, 16, 12),
-                child: Text('بخش‌های برنامه',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-              for (final item in items)
-                NavigationDrawerDestination(
-                  icon: Icon(item.icon),
-                  label: Text(item.label),
-                ),
-            ],
-          ),
-        ),
-      ) : null,
       body: Row(children: [
         if (!compact) NavigationRail(
           extended: MediaQuery.sizeOf(context).width >= 1120,
@@ -64,6 +41,12 @@ class _StatementShellState extends State<StatementShell> {
         if (!compact) const VerticalDivider(width: 1),
         Expanded(child: _DestinationView(destination: _selected)),
       ]),
+      bottomNavigationBar: compact ? NavigationBar(
+        selectedIndex: _selected.index,
+        onDestinationSelected: _select,
+        destinations: [for (final item in items)
+          NavigationDestination(icon: Icon(item.icon), label: item.label)],
+      ) : null,
     );
   }
 
